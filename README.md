@@ -15,7 +15,7 @@ Video+Audio Mix (replace/mix, volumes), Edit (trim, 9:16 Short, text overlay →
 Caption+hashtags, Audio separate MP3, Mute video MP4, anni downloads MP4/JPG/MP3 (gallery lo kanipistayi).
 
 ## Free publish steps (user taps matrame)
-1. Render.com free account (Google login tap) → New → Blueprint/Web Service → ee folder GitHub nunchi leda Docker deploy → URL vastundi (https://sska-studio-api.onrender.com lanti).
+1. Render.com free account (Google login tap) → New → Blueprint/Web Service → ee folder GitHub nunchi leda Docker deploy → URL vastundi (https://sska-studio.onrender.com lanti).
 2. `frontend/config.js` lo API_BASE aa Render URL ki marchandi.
 3. Cloudflare free account → Pages → Upload assets → `frontend/` folder upload → https://sska-studio.pages.dev vastundi.
 4. Google Search Console free → property add (pages.dev URL) → verify → sitemap.xml submit → Request Indexing.

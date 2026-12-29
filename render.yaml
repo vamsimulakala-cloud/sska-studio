@@ -1,7 +1,7 @@
 # SSKA Studio - Created by Mulakaala Veeranjaneya Swamy
 services:
   - type: web
-    name: sska-studio-api
+    name: sska-studio
     runtime: docker
     rootDir: backend
     plan: free
