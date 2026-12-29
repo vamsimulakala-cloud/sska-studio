@@ -1,0 +1,10 @@
+# SSKA Studio - Created by Mulakaala Veeranjaneya Swamy
+services:
+  - type: web
+    name: sska-studio-api
+    runtime: docker
+    rootDir: backend
+    plan: free
+    envVars:
+      - key: WHISPER_MODEL
+        value: tiny

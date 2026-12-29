@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SSKA Studio - Created by Mulakaala Veeranjaneya Swamy | Free Video Subtitles, Dubbing, Shorts Maker</title>
+<meta name="description" content="SSKA Studio - Created by Mulakaala Veeranjaneya Swamy. Free video subtitles (Telugu, English, Hindi + more), voice dubbing, video+audio mix, thumbnail, caption and MP4 downloads.">
+<meta name="author" content="Mulakaala Veeranjaneya Swamy">
+<meta property="og:title" content="SSKA Studio - Created by Mulakaala Veeranjaneya Swamy">
+<meta property="og:description" content="Free subtitles, dubbing, mix, thumbnail, caption maker.">
+<link rel="canonical" href="https://sska-studio.pages.dev/">
+<script src="config.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#eaf7ee;color:#10281a}
+header{background:#044628;color:#fff;padding:18px;text-align:center}
+header h1{margin:0;font-size:30px}header p{margin:4px 0;color:#ffd166;font-weight:700}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px;background:#fff;position:sticky;top:0}
+nav button{flex:1;padding:12px 8px;border:2px solid #0a7a44;background:#fff;border-radius:12px;font-weight:700;min-width:92px}
+nav button.on{background:#0a7a44;color:#fff}
+main{max-width:820px;margin:auto;padding:14px}
+.card{background:#fff;border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 2px 10px #0002}
+.big{width:100%;padding:16px;border:0;border-radius:14px;background:#0a9d58;color:#fff;font-size:18px;font-weight:800;margin:8px 0}
+.alt{background:#fff;color:#0a7a44;border:2px solid #0a7a44}
+input,select,textarea{width:100%;padding:12px;border:2px solid #bcd8c6;border-radius:12px;margin:6px 0;font-size:16px}
+video{width:100%;border-radius:14px;background:#000;max-height:60vh}
+canvas{width:100%;border-radius:14px}
+.status{background:#e6f6ec;border-radius:12px;padding:12px;white-space:pre-wrap;font-weight:600}
+footer{text-align:center;padding:22px;font-weight:700}
+.chip{display:inline-block;padding:9px 14px;border:2px solid #0a7a44;border-radius:999px;margin:4px;background:#fff;font-weight:700}
+.chip.on{background:#0a7a44;color:#fff}
+label{font-weight:700}
+</style></head><body>
+<header><h1>SSKA Studio</h1><p>Created by Mulakaala Veeranjaneya Swamy</p>
+<div>Subtitles • Dubbing • Mix • Edit • Thumbnail • Caption — Free</div></header>
+<nav id="tabs"></nav><main>
+<section class="card"><h2>1. Video / Audio Upload Cheyandi</h2>
+<input type="file" id="file" accept="video/*,audio/*">
+<video id="preview" controls playsinline></video>
+<div class="status" id="fileInfo">File select cheyandi</div>
+<button class="big alt" onclick="extractAudio()">🎵 Audio Separate Download (MP3)</button>
+<button class="big alt" onclick="muteVideo()">🔇 Mute Video Download (MP4)</button>
+</section>
+
+<section class="card" data-tab="Subtitles"><h2>Subtitles — Voice Vini Auto Generate</h2>
+<label>Subtitle language</label><select id="subLang"></select>
+<button class="big" onclick="genSubtitles()">Generate Subtitles</button>
+<div class="status" id="subStatus">Video upload chesi Generate tap cheyandi</div>
+<textarea id="srt" rows="8" placeholder="Subtitles ikkada vastayi, edit cheyachu"></textarea>
+<button class="big alt" onclick="downloadText(document.getElementById('srt').value,'sska-subtitles.srt')">SRT Download</button>
+<button class="big" onclick="burnSubtitles()">Subtitles Video Download (MP4)</button>
+<label>Leda lyrics/dialogue paste cheyandi</label>
+<textarea id="lyrics" rows="4"></textarea>
+<button class="big alt" onclick="lyricsToSrt()">Lyrics → Subtitles</button>
+</section>
+
+<section class="card" data-tab="Dubbing"><h2>Voice Dubbing — Vere Language Voice</h2>
+<label>Dubbing language</label><select id="dubLang"></select>
+<label>Text (leda paina video nunchi auto)</label><textarea id="dubText" rows="3"></textarea>
+<button class="big" onclick="genDub()">🎙️ Dubbing Voice Generate Cheyandi</button>
+<div class="status" id="dubStatus"></div><audio id="dubAudio" controls style="width:100%"></audio>
+<button class="big alt" id="dubDl" style="display:none">Dubbing MP3 Download</button>
+<button class="big" id="dubVideo" style="display:none">Dubbing Video Download (MP4)</button>
+</section>
+
+<section class="card" data-tab="Mix"><h2>Video + Audio Mix</h2>
+<label>Audio file (MP3/WAV/M4A)</label><input type="file" id="mixAudio" accept="audio/*">
+<button class="chip on" id="modeReplace" onclick="setMode('replace')">Kottha audio matrame</button>
+<button class="chip" id="modeMix" onclick="setMode('mix')">Rendu mix</button>
+<label>Video sound volume</label><input type="range" id="vVol" min="0" max="1" step="0.1" value="0.4">
+<label>Kottha audio volume</label><input type="range" id="aVol" min="0" max="1" step="0.1" value="1">
+<button class="big" onclick="mixVideo()">Mix Chesi MP4 Download</button>
+<div class="status" id="mixStatus"></div></section>
+
+<section class="card" data-tab="Edit"><h2>Edit — Trim / 9:16 Short / Text</h2>
+<label>Start second</label><input type="number" id="trimStart" value="0" min="0">
+<label>End second (0 = full)</label><input type="number" id="trimEnd" value="0" min="0">
+<label>Text overlay</label><input id="overlayText" placeholder="LOST STAR!">
+<label><input type="checkbox" id="vertical" style="width:auto"> 9:16 Short ga cheyandi</label>
+<button class="big" onclick="editVideo()">Edit Chesi MP4 Download</button>
+<div class="status" id="editStatus">Edit browser lo record avuthundi, tarvatha MP4 ga convert avuthundi</div></section>
+
+<section class="card" data-tab="Thumbnail"><h2>Thumbnail / Cover</h2>
+<label>Thumbnail text (2-3 pedda words)</label><input id="thumbText" value="WOW!">
+<button class="big" onclick="makeThumb()">Thumbnail Tayaru Cheyandi</button>
+<canvas id="thumbCanvas" width="1280" height="720"></canvas>
+<button class="big alt" onclick="downloadCanvas()">Thumbnail JPG Download</button></section>
+
+<section class="card" data-tab="Caption"><h2>Caption + Hashtags</h2>
+<label>Video topic</label><input id="topic" placeholder="Milo and the Lost Star">
+<label>Language</label><select id="capLang"></select>
+<button class="big" onclick="genCaption()">Caption Generate Cheyandi</button>
+<textarea id="caption" rows="6"></textarea>
+<button class="big alt" onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('caption').value)">Copy Caption</button></section>
+</main>
+<footer>SSKA Studio - Created by Mulakaala Veeranjaneya Swamy<br>Free app • Mee video mee phone/server process matrame</footer>
+<script>
+const API=(window.SSKA_CONFIG||{}).API_BASE||"";
+const $=id=>document.getElementById(id);
+const LANGS=[["auto","Auto detect"],["en","English"],["te","Telugu · తెలుగు"],["hi","Hindi · हिन्दी"],["ta","Tamil"],["kn","Kannada"],["ml","Malayalam"],["mr","Marathi"],["bn","Bengali"],["gu","Gujarati"],["pa","Punjabi"],["ur","Urdu"],["es","Spanish"],["ar","Arabic"],["fr","French"],["de","German"],["pt","Portuguese"],["id","Indonesian"],["ru","Russian"],["ja","Japanese"],["ko","Korean"],["zh","Chinese"]];
+for(const id of["subLang","dubLang","capLang"]){const s=$(id);LANGS.forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;s.appendChild(o)});}
+$("dubLang").value="en";
+let mode="replace",dubBlob=null;
+function setMode(m){mode=m;$("modeReplace").classList.toggle("on",m==="replace");$("modeMix").classList.toggle("on",m==="mix");}
+const tabs=["Subtitles","Dubbing","Mix","Edit","Thumbnail","Caption"];
+tabs.forEach((t,i)=>{const b=document.createElement("button");b.textContent=t;if(!i)b.className="on";
+b.onclick=()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.remove("on"));b.classList.add("on");
+document.querySelector(`[data-tab="${t}"]`).scrollIntoView({behavior:"smooth"})};$("tabs").appendChild(b);});
+$("file").onchange=e=>{const f=e.target.files[0];if(!f)return;
+$("preview").src=URL.createObjectURL(f);
+$("fileInfo").textContent=f.name+" • "+(f.size/1048576).toFixed(1)+" MB";
+$("preview").onloadedmetadata=()=>$("fileInfo").textContent+=" • "+Math.round($("preview").duration)+" sec";};
+function needFile(){const f=$("file").files[0];if(!f)alert("Mundhu video/audio select cheyandi");return f;}
+function saveBlob(blob,name){
+ if(window.SSKAAndroid&&window.SSKAAndroid.saveBase64){const r=new FileReader();
+  r.onload=()=>window.SSKAAndroid.saveBase64(name,blob.type||"application/octet-stream",String(r.result).split(",")[1]);
+  r.readAsDataURL(blob);return;}
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+ document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},180000);}
+function downloadText(t,name){saveBlob(new Blob([t],{type:"text/plain"}),name);}
+async function post(path,form,statusEl){
+ if(statusEl)statusEl.textContent="Server ki upload avuthundi... app close cheyakandi (free server wake ki 1 min paduthundi)";
+ const r=await fetch(API+path,{method:"POST",body:form});
+ if(!r.ok)throw new Error("Server error "+r.status+" — malli try cheyandi");
+ return r;}
+async function genSubtitles(){const f=needFile();if(!f)return;const fd=new FormData();
+ fd.append("file",f);fd.append("language","auto");
+ if($("subLang").value!=="auto")fd.append("output_language",$("subLang").value);
+ try{const r=await post("/api/subtitles",fd,$("subStatus"));const j=await r.json();
+  $("srt").value=j.srt;$("subStatus").textContent="Subtitles ready ✅ "+j.cues.length+" lines ("+j.language+")";}
+ catch(e){$("subStatus").textContent=e.message+" Leda lyrics paste chesi subtitles cheyachu.";}}
+function fmt(s){const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=(s%60).toFixed(3).padStart(6,"0");
+ return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+x.replace(".",",");}
+function lyricsToSrt(){const lines=$("lyrics").value.split("\n").filter(x=>x.trim());
+ const dur=$("preview").duration||lines.length*3,step=dur/Math.max(lines.length,1);
+ $("srt").value=lines.map((l,i)=>(i+1)+"\n"+fmt(i*step)+" --> "+fmt((i+1)*step)+"\n"+l).join("\n\n");
+ $("subStatus").textContent="Subtitles ready ✅ "+lines.length+" lines";}
+async function burnSubtitles(){const f=needFile();if(!f||!$("srt").value)return alert("Subtitles mundhu generate cheyandi");
+ const fd=new FormData();fd.append("video",f);fd.append("srt",$("srt").value);
+ try{const r=await post("/api/burn-subtitles",fd,$("subStatus"));saveBlob(await r.blob(),"sska-subtitled-video.mp4");
+  $("subStatus").textContent="MP4 download ayindi ✅ Gallery lo chudandi";}
+ catch(e){$("subStatus").textContent=e.message;}}
+async function genDub(){const fd=new FormData();fd.append("to",$("dubLang").value==="auto"?"en":$("dubLang").value);
+ fd.append("from","auto");
+ if($("dubText").value.trim())fd.append("text",$("dubText").value);
+ else{const f=needFile();if(!f)return;fd.append("file",f);}
+ try{const r=await post("/api/dub",fd,$("dubStatus"));dubBlob=await r.blob();
+  $("dubAudio").src=URL.createObjectURL(dubBlob);
+  $("dubDl").style.display=$("dubVideo").style.display="block";
+  $("dubStatus").textContent="Dubbing voice ready ✅ Play chesi vinandi";}
+ catch(e){$("dubStatus").textContent=e.message;}}
+$("dubDl").onclick=()=>dubBlob&&saveBlob(dubBlob,"sska-dubbing.mp3");
+$("dubVideo").onclick=async()=>{const f=needFile();if(!f||!dubBlob)return;
+ const fd=new FormData();fd.append("video",f);fd.append("audio",dubBlob,"dub.mp3");fd.append("mode","replace");
+ const r=await post("/api/mix",fd,$("dubStatus"));saveBlob(await r.blob(),"sska-dubbing-video.mp4");};
+async function mixVideo(){const f=needFile(),a=$("mixAudio").files[0];
+ if(!f||!a)return alert("Video + audio rendu select cheyandi");
+ const fd=new FormData();fd.append("video",f);fd.append("audio",a);fd.append("mode",mode);
+ fd.append("video_volume",$("vVol").value);fd.append("audio_volume",$("aVol").value);
+ try{const r=await post("/api/mix",fd,$("mixStatus"));saveBlob(await r.blob(),"sska-mixed-video.mp4");
+  $("mixStatus").textContent="Mix MP4 download ayindi ✅";}
+ catch(e){$("mixStatus").textContent=e.message;}}
+async function extractAudio(){const f=needFile();if(!f)return;const fd=new FormData();fd.append("file",f);
+ const r=await post("/api/extract-audio",fd,$("fileInfo"));saveBlob(await r.blob(),"sska-audio.mp3");}
+async function muteVideo(){const f=needFile();if(!f)return;const fd=new FormData();fd.append("file",f);
+ const r=await post("/api/mute",fd,$("fileInfo"));saveBlob(await r.blob(),"sska-mute-video.mp4");}
+function makeThumb(){const v=$("preview"),c=$("thumbCanvas"),x=c.getContext("2d");
+ x.fillStyle="#044628";x.fillRect(0,0,1280,720);
+ if(v.videoWidth){const s=Math.max(1280/v.videoWidth,720/v.videoHeight);
+  x.drawImage(v,(1280-v.videoWidth*s)/2,(720-v.videoHeight*s)/2,v.videoWidth*s,v.videoHeight*s);}
+ x.font="900 120px system-ui";x.textAlign="center";x.lineWidth=18;x.strokeStyle="#000";
+ x.strokeText($("thumbText").value,640,650);x.fillStyle="#ffd166";x.fillText($("thumbText").value,640,650);}
+function downloadCanvas(){$("thumbCanvas").toBlob(b=>saveBlob(b,"sska-thumbnail.jpg"),"image/jpeg",0.92);}
+async function editVideo(){const v=$("preview");if(!v.src)return alert("Video select cheyandi");
+ const start=+$("trimStart").value||0,end=+$("trimEnd").value||v.duration;
+ const vert=$("vertical").checked,c=document.createElement("canvas");
+ c.width=vert?720:1280;c.height=vert?1280:720;const x=c.getContext("2d");
+ const stream=c.captureStream(30);
+ try{const ac=new AudioContext(),src=ac.createMediaElementSource(v),dst=ac.createMediaStreamDestination();
+  src.connect(dst);src.connect(ac.destination);dst.stream.getAudioTracks().forEach(t=>stream.addTrack(t));}catch(e){}
+ const rec=new MediaRecorder(stream),chunks=[];rec.ondataavailable=e=>chunks.push(e.data);
+ rec.onstop=async()=>{const blob=new Blob(chunks,{type:rec.mimeType});
+  $("editStatus").textContent="MP4 ga convert avuthundi...";
+  try{const fd=new FormData();fd.append("file",blob,"edit.webm");
+   const r=await post("/api/convert",fd,$("editStatus"));saveBlob(await r.blob(),"sska-edited-video.mp4");
+   $("editStatus").textContent="Edited MP4 download ayindi ✅";}
+  catch(e){saveBlob(blob,"sska-edited-video.webm");
+   $("editStatus").textContent="Server ledhu, WebM download ayindi. MP4 ki backend deploy cheyali.";}};
+ v.currentTime=start;await v.play();rec.start();
+ const draw=()=>{if(v.currentTime>=end||v.ended){v.pause();rec.stop();return;}
+  const s=Math.max(c.width/v.videoWidth,c.height/v.videoHeight);
+  x.fillStyle="#000";x.fillRect(0,0,c.width,c.height);
+  x.drawImage(v,(c.width-v.videoWidth*s)/2,(c.height-v.videoHeight*s)/2,v.videoWidth*s,v.videoHeight*s);
+  if($("overlayText").value){x.font="900 72px system-ui";x.textAlign="center";x.lineWidth=12;
+   x.strokeStyle="#000";x.strokeText($("overlayText").value,c.width/2,c.height-60);
+   x.fillStyle="#ffd166";x.fillText($("overlayText").value,c.width/2,c.height-60);}
+  requestAnimationFrame(draw);};draw();
+ $("editStatus").textContent="Edit record avuthundi... video play avuthundi, wait cheyandi";}
+function genCaption(){const topic=$("topic").value.trim()||"My New Video";
+ const tags="#"+topic.replace(/[^A-Za-z0-9 ]/g,"").trim().replace(/\s+/g," #");
+ $("caption").value=topic+" 🔥\nLike 👍 Follow ✅ Share 🔁 cheyandi!\n#SSKAStudio "+tags+
+ " #viral #trending #shorts #kids #horror\nCreated with SSKA Studio - Created by Mulakaala Veeranjaneya Swamy";}
+</script></body></html>
