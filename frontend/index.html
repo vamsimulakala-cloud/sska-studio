@@ -124,7 +124,7 @@ async function genSubtitles(){const f=needFile();if(!f)return;const fd=new FormD
  fd.append("file",f);fd.append("language","auto");
  if($("subLang").value!=="auto")fd.append("output_language",$("subLang").value);
  try{const r=await post("/api/subtitles",fd,$("subStatus"));const j=await r.json();
-  $("srt").value=j.srt;$("subStatus").textContent="Subtitles ready ✅ "+j.cues.length+" lines ("+j.language+")";}
+  $("srt").value=j.srt;$("subStatus").textContent=(j.translated===false?"⚠️ Translation fail ayindi, original language vachindi. Malli try cheyandi. ":"Subtitles ready ✅ ")+j.cues.length+" lines ("+(j.output_language||j.language)+")";}
  catch(e){$("subStatus").textContent=e.message+" Leda lyrics paste chesi subtitles cheyachu.";}}
 function fmt(s){const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=(s%60).toFixed(3).padStart(6,"0");
  return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+x.replace(".",",");}

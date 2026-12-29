@@ -49,42 +49,61 @@ def transcribe(path, language=None):
             for s in segs if s.text.strip()]
     return cues, info.language
 
-# ---------- translation (Argos Translate, offline, free) ----------
+# ---------- translation (free chain, all languages) ----------
+SCRIPT_RANGES={"te":(0x0C00,0x0C7F),"hi":(0x0900,0x097F),"mr":(0x0900,0x097F),
+ "ta":(0x0B80,0x0BFF),"kn":(0x0C80,0x0CFF),"ml":(0x0D00,0x0D7F),
+ "bn":(0x0980,0x09FF),"gu":(0x0A80,0x0AFF),"pa":(0x0A00,0x0A7F),
+ "ur":(0x0600,0x06FF),"ar":(0x0600,0x06FF),"ru":(0x0400,0x04FF),
+ "ja":(0x3040,0x30FF),"ko":(0xAC00,0xD7AF),"zh":(0x4E00,0x9FFF)}
+def _ok(out,text,dst):
+    if not out or not out.strip() or "MYMEMORY WARNING" in out: return False
+    if dst in SCRIPT_RANGES:
+        lo,hi=SCRIPT_RANGES[dst]
+        return any(lo<=ord(c)<=hi for c in out)
+    return out.strip().lower()!=text.strip().lower() or dst=="en"
+def _gtx(text,src,dst):
+    import requests
+    r=requests.get("https://translate.googleapis.com/translate_a/single",
+        params={"client":"gtx","sl":src,"tl":dst,"dt":"t","q":text[:4500]},
+        headers={"User-Agent":"Mozilla/5.0"},timeout=25)
+    r.raise_for_status()
+    return "".join(seg[0] for seg in r.json()[0] if seg and seg[0])
 def translate_text(text, src, dst):
     if not text.strip() or src == dst:
         return text
-    try:  # light free translation chain (Render free RAM ki argos/torch heavy)
+    src = "auto" if src in ("auto","") else src
+    for attempt in range(2):
+        try:
+            out=_gtx(text,src,dst)
+            if _ok(out,text,dst): return out
+        except Exception: pass
+    try:
         from deep_translator import GoogleTranslator
         out = GoogleTranslator(source=src, target=dst).translate(text[:4500])
-        if out and "MYMEMORY WARNING" not in out:
-            return out
-    except Exception:
-        pass
+        if _ok(out,text,dst): return out
+    except Exception: pass
     try:
         import requests
         r = requests.get("https://api.mymemory.translated.net/get",
                          params={"q": text[:500], "langpair": f"{src}|{dst}"}, timeout=20)
         out = r.json()["responseData"]["translatedText"]
-        if out and "MYMEMORY WARNING" not in out:
-            return out
-    except Exception:
-        pass
-    try:
-        import argostranslate.package, argostranslate.translate
-        installed = argostranslate.translate.get_installed_languages()
-        have = {(l.code) for l in installed}
-        if src not in have or dst not in have:
-            argostranslate.package.update_package_index()
-            for pkg in argostranslate.package.get_available_packages():
-                if pkg.from_code == src and pkg.to_code == dst:
-                    argostranslate.package.install_from_path(pkg.download()); break
-            else:  # pivot via English
-                if src != "en" and dst != "en":
-                    return translate_text(translate_text(text, src, "en"), "en", dst)
-                return text
-        return argostranslate.translate.translate(text, src, dst)
-    except Exception:
-        return text  # honest fallback: original text, never fake
+        if _ok(out,text,dst): return out
+    except Exception: pass
+    return text  # honest fallback: original, caller flags translated=False
+def translate_cues(cues,src,dst):
+    """Batch translate preserving cue count; returns (cues, success_bool)."""
+    if not cues or src==dst: return cues, True
+    joined="\n".join(c["text"] for c in cues)
+    out=translate_text(joined,src,dst)
+    lines=[l.strip() for l in out.split("\n")]
+    if len(lines)==len(cues) and _ok(out,joined,dst):
+        for c,l in zip(cues,lines): c["text"]=l or c["text"]
+        return cues, True
+    ok=0
+    for c in cues:
+        t=translate_text(c["text"],src,dst)
+        if _ok(t,c["text"],dst): c["text"]=t; ok+=1
+    return cues, ok>0
 
 # ---------- TTS (Piper voices if present, else espeak-ng) ----------
 PIPER_VOICES = {"en": "en_US-lessac-medium", "hi": "hi_IN-priyamvada-medium",
@@ -122,11 +141,12 @@ def subtitles():
         p = save_upload(f, d)
         wav = os.path.join(d, "a.wav")
         run(["ffmpeg", "-y", "-i", p, "-vn", "-ac", "1", "-ar", "16000", wav])
-        cues, detected = transcribe(wav, lang)
-        if out_lang and out_lang != detected:
-            for c in cues:
-                c["text"] = translate_text(c["text"], detected, out_lang)
-        return jsonify(language=detected, cues=cues, srt=to_srt(cues))
+        cues, detected = transcribe(wav, None)  # always auto-detect source
+        translated=True
+        if out_lang and out_lang != "auto" and out_lang != detected:
+            cues, translated = translate_cues(cues, detected, out_lang)
+        return jsonify(language=detected, output_language=out_lang or detected,
+                       translated=translated, cues=cues, srt=to_srt(cues))
 
 @app.post("/api/translate")
 def translate():
@@ -146,7 +166,6 @@ def dub():
             cues, detected = transcribe(wav, src if src != "auto" else None)
             src = detected; text = " ".join(c["text"] for c in cues)
         if not text: return jsonify(error="text leda file kavali"), 400
-        if src == "auto": src = "en"
         translated = translate_text(text, src, to)
         wav = os.path.join(d, "dub.wav"); engine = tts(translated, to, wav)
         mp3 = os.path.join(d, "dub.mp3")
