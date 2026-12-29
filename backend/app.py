@@ -3,7 +3,7 @@ Original standalone backend: subtitles (faster-whisper), dubbing (translate+TTS)
 mix / convert / burn / extract / mute (ffmpeg), caption templates.
 Free deploy: Render free web service (Docker). Honest limits in README.
 """
-import os, re, json, shutil, subprocess, tempfile, uuid
+import os, re, json, shutil, subprocess, tempfile, uuid, threading, gc
 from flask import Flask, request, jsonify, send_file
 from flask_cors import CORS
 
@@ -13,12 +13,14 @@ MAX_MB = int(os.environ.get("MAX_UPLOAD_MB", "200"))
 app.config["MAX_CONTENT_LENGTH"] = MAX_MB * 1024 * 1024
 WHISPER_MODEL = os.environ.get("WHISPER_MODEL", "tiny")  # tiny=fast/free-tier; small=better
 _model = None
+_model_lock = threading.Lock()  # 512MB free tier: never load/run whisper in parallel (OOM -> 502)
 
-def model():
+def model():  # caller must hold _model_lock
     global _model
     if _model is None:
         from faster_whisper import WhisperModel
-        _model = WhisperModel(WHISPER_MODEL, device="cpu", compute_type="int8")
+        _model = WhisperModel(WHISPER_MODEL, device="cpu", compute_type="int8",
+                              cpu_threads=1, num_workers=1)
     return _model
 
 def run(cmd):
@@ -44,9 +46,11 @@ def transcribe(path, language=None):
     kw = {"beam_size": 1, "vad_filter": True}
     if language and language != "auto":
         kw["language"] = language
-    segs, info = model().transcribe(path, **kw)
-    cues = [{"start": round(s.start, 2), "end": round(s.end, 2), "text": s.text.strip()}
-            for s in segs if s.text.strip()]
+    with _model_lock:  # one transcription at a time on free tier
+        segs, info = model().transcribe(path, **kw)
+        cues = [{"start": round(s.start, 2), "end": round(s.end, 2), "text": s.text.strip()}
+                for s in segs if s.text.strip()]
+    gc.collect()
     return cues, info.language
 
 # ---------- translation (free chain, all languages) ----------
@@ -122,6 +126,12 @@ def tts(text, lang, out_wav):
                        check=True, timeout=600)
         return "espeak-ng:" + lang
     raise RuntimeError("No TTS engine installed (piper/espeak-ng). See README.")
+
+@app.get("/")
+def root():
+    return jsonify(ok=True, app="SSKA Studio",
+                   credit="Created by Mulakaala Veeranjaneya Swamy",
+                   health="/health")
 
 @app.get("/health")
 def health():
