@@ -13,4 +13,4 @@ RUN mkdir -p /app/voices && cd /app/voices \
  && curl -sL -O https://huggingface.co/rhasspy/piper-voices/resolve/main/hi/hi_IN/priyamvada/medium/hi_IN-priyamvada-medium.onnx.json
 COPY app.py .
 ENV WHISPER_MODEL=tiny PIPER_VOICE_DIR=/app/voices
-CMD ["sh","-c","gunicorn -b 0.0.0.0:$PORT --timeout 1800 app:app"]
+CMD ["sh","-c","gunicorn --workers 1 --threads 4 -b 0.0.0.0:$PORT --timeout 1800 app:app"]
