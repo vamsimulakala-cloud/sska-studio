@@ -29,7 +29,7 @@ footer{text-align:center;padding:22px;font-weight:700}
 label{font-weight:700}
 </style></head><body>
 <header><h1>SSKA Studio</h1><p>Created by Mulakaala Veeranjaneya Swamy</p>
-<div>Subtitles • Dubbing • Mix • Edit • Thumbnail • Caption — Free</div></header>
+<div>Shorts • Subtitles • Dubbing • Mix • Edit • Thumbnail • Caption • Schedule • Inbox • AdMob — Free</div></header>
 <nav id="tabs"></nav><main>
 <section class="card"><h2>1. Video / Audio Upload Cheyandi</h2>
 <input type="file" id="file" accept="video/*,audio/*">
@@ -38,6 +38,13 @@ label{font-weight:700}
 <button class="big alt" onclick="extractAudio()">🎵 Audio Separate Download (MP3)</button>
 <button class="big alt" onclick="muteVideo()">🔇 Mute Video Download (MP4)</button>
 </section>
+
+<section class="card" data-tab="Shorts"><h2>🎬 Video → 3 Shorts Maker (9:16)</h2>
+<label>Hook caption (pedda words, first frame lo kanipistundi)</label><input id="hookText" value="WATCH THIS!">
+<label>Prathi Short seconds</label><select id="shortSecs"><option>15</option><option selected>30</option><option>45</option><option>60</option></select>
+<button class="big" onclick="makeShorts()">3 Shorts Tayaru Cheyandi</button>
+<div class="status" id="shortsStatus">Paina video upload chesi, hook rasi, button tap cheyandi. 3 Shorts 9:16 MP4 vastayi.</div>
+<div id="shortsOut"></div></section>
 
 <section class="card" data-tab="Subtitles"><h2>Subtitles — Voice Vini Auto Generate</h2>
 <label>Subtitle language</label><select id="subLang"></select>
@@ -89,6 +96,23 @@ label{font-weight:700}
 <button class="big" onclick="genCaption()">Caption Generate Cheyandi</button>
 <textarea id="caption" rows="6"></textarea>
 <button class="big alt" onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('caption').value)">Copy Caption</button></section>
+<section class="card" data-tab="Schedule"><h2>📅 Schedule Plan</h2>
+<label>Video title</label><input id="schTitle" placeholder="Milo Short">
+<label>Date + time</label><input type="datetime-local" id="schWhen">
+<button class="big" onclick="saveSchedule()">Schedule Save Cheyandi</button>
+<div class="status" id="schList">Mee plan ikkada save avuthundi. YouTube lo upload chesetappudu ee time ki schedule cheyandi.</div></section>
+
+<section class="card" data-tab="Inbox"><h2>💬 Inbox</h2>
+<div class="status">Comments/inbox ikkada vastayi — YouTube/Facebook account connect chesaka. Ippudu Caption tab lo reply text tayaru chesi copy cheyachu.</div>
+<label>Comment ki reply</label><textarea id="inboxReply" rows="3">Thank you! Like, Follow, Share cheyandi ❤️</textarea>
+<button class="big alt" onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('inboxReply').value)">Reply Copy Cheyandi</button></section>
+
+<section class="card" data-tab="AdMob"><h2>💰 AdMob</h2>
+<div class="status">Mee AdMob App ID + Banner Unit ID ikkada save cheyandi. Real ads APK next version lo vastayi, income guarantee ledhu. Own ads click cheyakandi.</div>
+<label>AdMob App ID</label><input id="admobApp" placeholder="ca-app-pub-...~...">
+<label>Banner Unit ID</label><input id="admobBanner" placeholder="ca-app-pub-.../...">
+<button class="big" onclick="saveAdmob()">AdMob IDs Save Cheyandi</button>
+<div class="status" id="admobStatus"></div></section>
 </main>
 <footer>SSKA Studio - Created by Mulakaala Veeranjaneya Swamy<br>Free app • Mee video mee phone/server process matrame</footer>
 <script>
@@ -99,7 +123,7 @@ for(const id of["subLang","dubLang","capLang"]){const s=$(id);LANGS.forEach(([v,
 $("dubLang").value="en";
 let mode="replace",dubBlob=null;
 function setMode(m){mode=m;$("modeReplace").classList.toggle("on",m==="replace");$("modeMix").classList.toggle("on",m==="mix");}
-const tabs=["Subtitles","Dubbing","Mix","Edit","Thumbnail","Caption"];
+const tabs=["Shorts","Subtitles","Dubbing","Mix","Edit","Thumbnail","Caption","Schedule","Inbox","AdMob"];
 tabs.forEach((t,i)=>{const b=document.createElement("button");b.textContent=t;if(!i)b.className="on";
 b.onclick=()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.remove("on"));b.classList.add("on");
 document.querySelector(`[data-tab="${t}"]`).scrollIntoView({behavior:"smooth"})};$("tabs").appendChild(b);});
@@ -193,6 +217,31 @@ async function editVideo(){const v=$("preview");if(!v.src)return alert("Video se
    x.fillStyle="#ffd166";x.fillText($("overlayText").value,c.width/2,c.height-60);}
   requestAnimationFrame(draw);};draw();
  $("editStatus").textContent="Edit record avuthundi... video play avuthundi, wait cheyandi";}
+
+async function makeShorts(){const f=needFile();if(!f)return;
+ const fd=new FormData();fd.append("video",f);fd.append("hook",$("hookText").value||"WATCH THIS!");
+ fd.append("seconds",$("shortSecs").value);$("shortsOut").innerHTML="";
+ try{const r=await post("/api/shorts",fd,$("shortsStatus"));const j=await r.json();
+  $("shortsStatus").textContent="3 Shorts ready ✅ Okkokkati preview chusi MP4 download cheyandi";
+  j.shorts.forEach(sh=>{const d=document.createElement("div");
+   d.innerHTML=`<h3>Short ${sh.n} • ${sh.seconds} sec • 9:16</h3><video controls playsinline style="max-width:280px" src="${API}${sh.url}"></video>`;
+   const b=document.createElement("button");b.className="big";b.textContent=`Short ${sh.n} MP4 Download`;
+   b.onclick=async()=>{b.textContent="Download avuthundi...";
+    const rr=await fetch(API+sh.url);saveBlob(await rr.blob(),sh.name);b.textContent=`Short ${sh.n} MP4 Download ✅`;};
+   d.appendChild(b);$("shortsOut").appendChild(d);});}
+ catch(e){$("shortsStatus").textContent=e.message;}}
+function saveSchedule(){const t=$("schTitle").value,w=$("schWhen").value;
+ if(!t||!w)return alert("Title + time ivvandi");
+ const a=JSON.parse(localStorage.getItem("sskaSchedule")||"[]");a.push({t,w});
+ localStorage.setItem("sskaSchedule",JSON.stringify(a));showSchedule();}
+function showSchedule(){const a=JSON.parse(localStorage.getItem("sskaSchedule")||"[]");
+ if(a.length)$("schList").textContent=a.map(x=>"📅 "+x.w.replace("T"," ")+" — "+x.t).join("\n");}
+showSchedule();
+function saveAdmob(){localStorage.setItem("sskaAdmobApp",$("admobApp").value.trim());
+ localStorage.setItem("sskaAdmobBanner",$("admobBanner").value.trim());
+ $("admobStatus").textContent="Save ayindi ✅";}
+$("admobApp").value=localStorage.getItem("sskaAdmobApp")||"";
+$("admobBanner").value=localStorage.getItem("sskaAdmobBanner")||"";
 function genCaption(){const topic=$("topic").value.trim()||"My New Video";
  const tags="#"+topic.replace(/[^A-Za-z0-9 ]/g,"").trim().replace(/\s+/g," #");
  $("caption").value=topic+" 🔥\nLike 👍 Follow ✅ Share 🔁 cheyandi!\n#SSKAStudio "+tags+

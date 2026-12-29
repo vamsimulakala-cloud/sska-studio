@@ -3,7 +3,7 @@ Original standalone backend: subtitles (faster-whisper), dubbing (translate+TTS)
 mix / convert / burn / extract / mute (ffmpeg), caption templates.
 Free deploy: Render free web service (Docker). Honest limits in README.
 """
-import os, re, json, shutil, subprocess, tempfile, uuid, threading, gc
+import os, re, json, shutil, subprocess, tempfile, uuid, threading, gc, time
 from flask import Flask, request, jsonify, send_file
 from flask_cors import CORS
 
@@ -268,6 +268,58 @@ def caption():
     if lang != "en":
         text = translate_text(text, "en", lang)
     return jsonify(caption=text)
+
+
+# ---------- Video -> 3 Shorts (9:16) ----------
+_SHORTS={}  # token -> (dir, expiry)
+def _probe_duration(path):
+    r=subprocess.run(["ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0",path],capture_output=True,text=True,timeout=60)
+    return float(r.stdout.strip() or 0)
+def _esc_draw(t):
+    return t.replace("\\","\\\\").replace(":","\\:").replace("'","\\'").replace("%","\\%").replace("\n"," ")
+@app.post("/api/shorts")
+def shorts():
+    """video -> 3 vertical 9:16 Shorts MP4s with hook caption.
+    form: video/file, hook (text), seconds (per short, default 30, 5-60)"""
+    v=request.files.get("video") or request.files.get("file")
+    if not v: return jsonify(error="video kavali"),400
+    hook=(request.form.get("hook") or "WATCH THIS!").strip()[:60]
+    try: secs=max(5,min(60,float(request.form.get("seconds","30"))))
+    except Exception: secs=30
+    token=uuid.uuid4().hex[:16]
+    d=tempfile.mkdtemp(prefix="sska-shorts-")
+    try:
+        vp=save_upload(v,d); dur=_probe_duration(vp)
+        if dur<3: return jsonify(error="video chala chinna dhi"),400
+        seg=min(secs,dur/3) if dur>=15 else dur/3
+        starts=[0,max(0,(dur-seg)/2),max(0,dur-seg)]
+        font="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+        if not os.path.exists(font): font=""
+        items=[]
+        for i,st in enumerate(starts,1):
+            out=os.path.join(d,f"short-{i}.mp4")
+            vf=("scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,setsar=1")
+            if hook:
+                vf+=f",drawtext={'fontfile='+font+':' if font else ''}text='{_esc_draw(hook)}':fontsize=54:fontcolor=yellow:borderw=4:bordercolor=black:x=(w-text_w)/2:y=60"
+            run(["ffmpeg","-y","-ss",str(round(st,2)),"-i",vp,"-t",str(round(seg,2)),
+                 "-vf",vf,"-c:v","libx264","-preset","veryfast","-pix_fmt","yuv420p",
+                 "-c:a","aac","-movflags","+faststart",out])
+            items.append({"n":i,"start":round(st,1),"seconds":round(seg,1),
+                          "url":f"/api/shorts/{token}/{i}.mp4","name":f"sska-short-{i}.mp4"})
+        _SHORTS[token]=(d,time.time()+3600)
+        for k,(dd,exp) in list(_SHORTS.items()):
+            if exp<time.time(): shutil.rmtree(dd,ignore_errors=True); _SHORTS.pop(k,None)
+        return jsonify(ok=True,hook=hook,shorts=items,
+                       credit="Created by Mulakaala Veeranjaneya Swamy")
+    except Exception as e:
+        shutil.rmtree(d,ignore_errors=True); raise
+@app.get("/api/shorts/<token>/<int:n>.mp4")
+def short_file(token,n):
+    ent=_SHORTS.get(token)
+    if not ent or ent[1]<time.time() or n not in (1,2,3):
+        return jsonify(error="Short expire ayindi, malli generate cheyandi"),404
+    return send_file(os.path.join(ent[0],f"short-{n}.mp4"),mimetype="video/mp4",
+                     as_attachment=True,download_name=f"sska-short-{n}.mp4")
 
 @app.errorhandler(Exception)
 def err(e):
